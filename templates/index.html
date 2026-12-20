@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ASCII Art Web</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>ASCII Art Web</h1>
+        <p>Type your text (latin letters, digits and symbols, Enter for a new line) and pick a banner.</p>
+
+        {{if .Error}}
+        <p class="error">{{.Error}}</p>
+        {{end}}
+
+        <form action="/ascii-art" method="POST">
+            <textarea name="text" rows="4">
+{{.Text}}</textarea>
+            <div class="controls">
+                <select name="banner">
+                    <option value="standard" {{if eq .Banner "standard"}}selected{{end}}>Standard</option>
+                    <option value="shadow" {{if eq .Banner "shadow"}}selected{{end}}>Shadow</option>
+                    <option value="thinkertoy" {{if eq .Banner "thinkertoy"}}selected{{end}}>Thinkertoy</option>
+                </select>
+                <button type="submit">Generate</button>
+            </div>
+        </form>
+
+        {{if .Art}}
+        <div class="result"><pre>{{.Art}}</pre></div>
+        {{end}}
+    </div>
+</body>
+</html>

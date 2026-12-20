@@ -1,0 +1,158 @@
+/* the whole palette lives here: change a color once, it changes everywhere */
+:root {
+    color-scheme: dark;
+    --bg: #0a0a14;          /* page background: almost black, a hint of blue */
+    --panel: #12121f;       /* boxes: neutral dark, they blend into the page */
+    --text: #f0f0ff;        /* main text: almost white */
+    --accent: #22d3ee;      /* cyan: result text, focus glow, main button */
+    --accent-2: #8b7bff;    /* violet: now used only for thin borders */
+    --accent-3: #ff3dac;    /* hot pink: button hover and title highlight */
+    --error: #ff8fa3;
+    --dark-text: #0b0a1f;
+}
+
+/* page: two colored glows on a dark base, text stays light */
+body {
+    /* pink glow top-left, cyan glow bottom-right.
+       the first background in the list is the one on top */
+    background:
+        radial-gradient(circle at 10% 10%, rgba(255, 61, 172, 0.25), transparent 45%),   /* pink glow */
+        radial-gradient(circle at 90% 90%, rgba(34, 211, 238, 0.28), transparent 45%),   /* cyan glow */
+        var(--bg);                                                                       /* dark base */
+    background-attachment: fixed;   /* the glows stay in place while you scroll */
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;  /* clean font for the interface */
+    margin: 0;
+    padding: 2rem 1rem;
+    min-height: 100vh;
+}
+
+/* centered column, so the page doesn't stretch on wide screens */
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+/* title with a cyan-to-violet-to-pink gradient */
+h1 {
+    display: inline-block;   /* the box shrinks to the text, so the gradient spans the letters only */
+    margin-top: 0;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* the three fields share one look: consistency, less code */
+textarea,
+select,
+button {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--accent-2);
+    border-radius: 8px;
+    font-family: inherit;   /* form fields ignore the page font by default, this fixes it */
+    font-size: 1rem;
+    padding: 0.7rem 0.9rem;
+}
+
+/* the big text box */
+textarea {
+    width: 100%;
+    box-sizing: border-box; /* 100% really means 100%, padding included */
+    resize: vertical;       /* the user can make it taller, never wider than the page */
+}
+
+/* when the user clicks or tabs into a field, it lights up in cyan */
+textarea:focus,
+select:focus {
+    outline: none;                      /* remove the default browser outline... */
+    border-color: var(--accent);        /* ...and replace it with our own highlight */
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.25);  /* soft glow around the field */
+}
+
+/* select and button side by side */
+.controls {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+/* the main action: bright button, dark text so it stays readable */
+button {
+    background: var(--accent);
+    color: var(--dark-text);
+    border: none;
+    font-weight: bold;
+    cursor: pointer;        /* the mouse turns into a hand */
+}
+
+/* hover: the button changes color to show it reacts */
+button:hover {
+    background: var(--accent-3);
+}
+
+/* the dropdown list is drawn by the browser: give each choice
+   its own background and text color so it's always readable */
+option {
+    background: var(--panel);
+    color: var(--text);
+}
+
+/* the error message from a 400: soft red, with a bar on the left */
+.error {
+    color: var(--error);
+    background: rgba(255, 143, 163, 0.1);   /* very light red tint behind the text */
+    border-left: 4px solid var(--error);
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+}
+
+/* the box around the art */
+.result {
+    margin-top: 1.5rem;
+    background: var(--panel);
+    border: 1px solid var(--accent-2);
+    border-radius: 8px;
+    padding: 1rem;
+    overflow-x: auto;   /* wide art scrolls inside this box, never the whole page */
+}
+
+/* the art itself: monospace is required so every letter lines up */
+.result pre {
+    margin: 0;          /* remove the default space browsers add around pre */
+    font-family: "Courier New", monospace;
+    line-height: 1.1;
+    color: var(--accent);   /* cyan: bright on the dark panel, easy to read */
+}
+
+/* small screens (phones): same design, adapted layout.
+   this block must stay at the END of the file so it overrides the rules above */
+@media (max-width: 600px) {
+
+    /* less empty space around the page, more room for content */
+    body {
+        padding: 1rem 0.75rem;
+    }
+
+    /* smaller title so it fits on one or two lines */
+    h1 {
+        font-size: 1.6rem;
+    }
+
+    /* select above the button, both full width: easier to tap */
+    .controls {
+        flex-direction: column;
+    }
+
+    /* less padding in the result box, so the art has more room */
+    .result {
+        padding: 0.75rem;
+    }
+
+    /* slightly smaller art: more of it visible before scrolling sideways */
+    .result pre {
+        font-size: 0.8rem;
+    }
+}
