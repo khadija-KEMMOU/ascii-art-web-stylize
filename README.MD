@@ -1,15 +1,34 @@
-# ascii-art-web
+# ascii-art-stylize
 
 ## Description
 
-ascii-art-web is a small web server written in Go. It is the web version of the
-earlier ascii-art project: you type some text in a web page, choose a banner
-(`standard`, `shadow` or `thinkertoy`), and the server answers with the text
-drawn as ASCII art.
+ascii-art-stylize is a small web server written in Go that turns text into
+ASCII art. You type some text in a web page, choose a banner (`standard`,
+`shadow` or `thinkertoy`), and the server answers with the text drawn as ASCII
+art.
+
+It is based on ascii-art-web: the server and the ASCII art logic are the same,
+and the work of this project is the **design** of the site, made only with
+HTML and CSS (no CSS framework).
+
+## Overall style
+
+The site uses a **midnight neon** look: a near-black background, soft glowing
+light in two corners, and three bright accent colors (cyan, violet and hot
+pink) that stand out against the dark base. The goal is a page that feels
+modern and alive, while the text stays easy to read at all times.
+
+- **Appealing:** a dark base with neon accents, a gradient title and a glowing
+  background.
+- **Intuitive:** one centered column, with the text box first, then the
+  banner choice and the button, then the result below.
+- **Interactive:** every field and button reacts to the mouse and the keyboard.
+- **User friendly:** clear feedback when something goes wrong, and the user's
+  text and banner are kept in the form after each request.
 
 ## Authors
 
-- (names to be added)
+- Khadija KEMMOU
 
 ## Usage
 
@@ -30,68 +49,92 @@ To run the tests:
 go test ./...
 ```
 
-The server reads files by relative path, so run it from the project root and keep
-these folders together with it: `banner/`, `templates/` and `static/`.
+The server reads files by relative path, so run it from the project root and
+keep these folders together with it: `banner/`, `templates/` and `static/`.
 
-### Endpoints
+## Design details
 
-| Method | Path | What it does |
+All the styling is in `static/style.css`, linked from `templates/index.html`.
+
+### Color palette
+
+The whole palette is defined once, as CSS variables in `:root`, and every rule
+uses `var(--name)`. Changing a color in one place changes it everywhere, which
+keeps the design consistent.
+
+| Variable | Color | Used for |
 |---|---|---|
-| GET | `/` | Sends the main page |
-| POST | `/ascii-art` | Receives `text` and `banner`, sends the page with the art |
-| GET | `/static/style.css` | Sends the stylesheet |
+| `--bg` | `#0a0a14` | page background (near black) |
+| `--panel` | `#12121f` | fields and result box |
+| `--text` | `#f0f0ff` | main text (almost white) |
+| `--accent` | `#22d3ee` | cyan: art text, focus glow, button |
+| `--accent-2` | `#8b7bff` | violet: thin borders, title gradient |
+| `--accent-3` | `#ff3dac` | hot pink: button hover, title gradient |
+| `--error` | `#ff8fa3` | error message |
+| `--dark-text` | `#0b0a1f` | text on the bright button |
 
-### Status codes
+`color-scheme: dark` is also set, so the parts drawn by the browser itself
+(scrollbars, the dropdown list) follow the dark theme.
 
-| Code | When |
+### Background and title
+
+- The page background is a dark base with two soft radial glows (pink at the
+  top left, cyan at the bottom right). It is fixed, so the glows stay in place
+  while scrolling.
+- The title is `inline-block` so its box fits the text, with a cyan, violet
+  and pink gradient painted through the letters using `background-clip: text`.
+
+### Typography
+
+- The interface uses a clean sans-serif font stack (`Segoe UI`, `system-ui`,
+  `sans-serif`).
+- The ASCII art uses a monospace font and a tight line height, inside a `<pre>`
+  element, so every letter stays aligned.
+
+### Form
+
+- The text box, the banner list and the button share one rule, so they have
+  the same background, border, rounded corners and font.
+- The dropdown options have their own background and text color, so the list
+  is readable in every browser.
+- The main button is bright cyan with dark text, and turns pink on hover.
+
+### Result and error
+
+- The art appears in its own panel. Wide art scrolls **inside** that panel
+  (`overflow-x: auto`), so the page itself never scrolls sideways.
+- Errors are shown above the form in soft red, with a tinted background and a
+  colored bar on the left, so they cannot be missed.
+
+### Interactivity and animations
+
+The animations are short (0.2s to 0.5s) and only move or fade elements:
+
+| Element | Effect |
 |---|---|
-| 200 | The page or the art was sent correctly |
-| 400 | Empty text, unknown banner, or a character that has no art (the form is shown again with a message) |
-| 404 | Unknown path, or a missing template or banner file |
-| 405 | Wrong HTTP method for the path |
-| 500 | Unexpected error, for example a banner file that was modified |
+| Text box and banner list | the cyan border and glow fade in on focus |
+| Button | on hover it changes color and lifts 2px; when pressed it goes back down |
+| Result panel | fades in while sliding up |
+| Error message | shakes once from left to right |
 
-## Implementation details
+If the user's system asks for reduced motion (`prefers-reduced-motion`), all
+animations and transitions are turned off.
 
-### Project layout
+### Readability
 
-```
-main.go            starts the server and connects each path to its handler
-handlers/          HTTP handlers and the page rendering
-helpers/           the ASCII art logic
-banner/            the three banner files
-templates/         index.html, filled in by Go's html/template
-static/            style.css
-```
+- Every text and background pair has strong contrast: near-white text on a
+  near-black base, cyan art on a dark panel, soft red errors on a dark tinted
+  background and dark text on the bright button.
+- Fields show a visible glow on focus, so keyboard users always know where
+  they are.
 
-### Algorithm
+### Responsive design
 
-1. **Loading a banner.** The banner file is read, `\r\n` is replaced by `\n`, and
-   it is split into lines. Its SHA-256 checksum is compared with the expected
-   one, so a modified or incomplete file is refused instead of crashing the
-   server.
-2. **Finding a character.** Every banner holds the printable ASCII characters
-   (32 to 126). Each character takes 8 lines, followed by a separator line, so
-   the art of a character starts at line `(char - 32) * 9 + 1`.
-3. **Drawing a line of text.** The terminal and the browser print top to bottom,
-   so the art is built row by row: for each of the 8 rows, the matching row of
-   every character is joined, and then the next row starts.
-4. **Several lines.** The text is split on line breaks. A form sends them as
-   `\r\n`, which is normalized first. Each non-empty line is drawn with step 3,
-   and an empty line gives one blank line.
-5. **Validation.** Every line is checked before drawing. Characters outside
-   32 to 126 are refused, because they have no art.
-
-### Server
-
-- `GET /` and `POST /ascii-art` are handled by `Home` and `Art` in `handlers/`.
-- The page is built in memory first and sent only when it is complete, so an
-  error while filling the template can still answer with a proper 500.
-- `html/template` escapes the user's text, so characters like `<` and `>` are
-  shown as text and cannot break the page.
-- The art is shown inside a `<pre>` element, which keeps every space and line
-  break.
-- The text and the banner chosen by the user are sent back to the form, so they
-  stay after clicking Generate.
-- The kind of error decides the status code: the user's mistakes (`ErrBadInput`)
-  give 400, a missing file gives 404, and anything else gives 500.
+- The page is a single centered column with `max-width: 56rem`, so it shrinks
+  on small screens and does not stretch on large ones.
+- The text box takes the full width of its container.
+- The banner list and the button sit side by side, and `flex-wrap: wrap`
+  moves the button to the next line when there is not enough room (for
+  example on a phone or at a high zoom level).
+- The viewport meta tag makes phones use their real width.
+- The design was checked in Chrome and Firefox.

@@ -24,7 +24,8 @@ func render(w http.ResponseWriter, status int, data PageData) {
 	// read the HTML file, a missing file is a 404 (the subject says so)
 	tmpl, err := template.ParseFiles("templates/index.html")
 	if err != nil {
-		http.Error(w, "404 template not found", http.StatusNotFound)
+		// a missing template is a 404 (the subject says so)
+		renderError(w, http.StatusNotFound, "Page not found", "The page you asked for is missing on the server.")
 		return
 	}
 
@@ -32,7 +33,7 @@ func render(w http.ResponseWriter, status int, data PageData) {
 	// if it fails halfway, nothing was sent yet and we can still answer 500
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, data); err != nil {
-		http.Error(w, "500 internal server error", http.StatusInternalServerError)
+		renderError(w, http.StatusInternalServerError, "Something went wrong", "An unexpected error happened on our side. Please try again.")
 		return
 	}
 
@@ -47,12 +48,12 @@ func render(w http.ResponseWriter, status int, data PageData) {
 func Home(w http.ResponseWriter, r *http.Request) {
 	// "/" also matches every unknown path (like /hello), so we reject those ourselves
 	if r.URL.Path != "/" {
-		http.Error(w, "404 page not found", http.StatusNotFound)
+		renderError(w, http.StatusNotFound, "Page not found", "We couldn't find the page you were looking for.")
 		return
 	}
 	// this page is only for GET (just looking at the page)
 	if r.Method != http.MethodGet {
-		http.Error(w, "405 method not allowed", http.StatusMethodNotAllowed)
+		renderError(w, http.StatusMethodNotAllowed, "Method not allowed", "This page can't be used that way.")
 		return
 	}
 	// all good: send the page with an empty result (200)
@@ -63,7 +64,7 @@ func Home(w http.ResponseWriter, r *http.Request) {
 func Art(w http.ResponseWriter, r *http.Request) {
 	// this endpoint only accepts POST (what the form sends)
 	if r.Method != http.MethodPost {
-		http.Error(w, "405 method not allowed", http.StatusMethodNotAllowed)
+		renderError(w, http.StatusMethodNotAllowed, "Method not allowed", "This page can't be used that way. Use the form on the home page instead.")
 		return
 	}
 
@@ -80,9 +81,9 @@ func Art(w http.ResponseWriter, r *http.Request) {
 			// keep their text and banner, and still answer with status 400
 			render(w, http.StatusBadRequest, PageData{Text: text, Banner: bannerName, Error: err.Error()})
 		case errors.Is(err, os.ErrNotExist):
-			http.Error(w, "404 banner not found", http.StatusNotFound) // missing file
+			renderError(w, http.StatusNotFound, "Banner not found", "The banner you chose is missing on the server.") // page not found
 		default:
-			http.Error(w, "500 internal server error", http.StatusInternalServerError) // our fault
+			renderError(w, http.StatusInternalServerError, "Something went wrong", "An unexpected error happened on our side. Please try again.") // our fault
 		}
 		return
 	}
@@ -95,10 +96,41 @@ func Art(w http.ResponseWriter, r *http.Request) {
 func Style(w http.ResponseWriter, r *http.Request) {
 	// only GET, same rule as the other handlers
 	if r.Method != http.MethodGet {
-		http.Error(w, "405 method not allowed", http.StatusMethodNotAllowed)
+		renderError(w, http.StatusMethodNotAllowed, "Method not allowed", "This file can't be used that way.")
 		return
 	}
 	// ServeFile sets the content type from the .css extention,
 	// and answers 404 by itself if the file doesn't exist
 	http.ServeFile(w, r, "static/style.css")
+}
+
+// the data for templates/error.html: {{.Code}}, {{.Title}}, {{.Message}}
+// (capital letters, so the template package can see them)
+type ErrorData struct {
+	Code    int
+	Title   string
+	Message string
+}
+
+// sends a friendly error page with the given status code
+// if the error page itself fails, it falls back to the old plain text error
+func renderError(w http.ResponseWriter, status int, title, message string) {
+	tmpl, err := template.ParseFiles("templates/error.html")
+	if err != nil {
+		http.Error(w, http.StatusText(status), status)
+		return
+	}
+
+	// same idea as in render: fill the page in the buffer first,
+	// nothing reaches the browser until it is complete
+	var buf bytes.Buffer
+	data := ErrorData{Code: status, Title: title, Message: message}
+	if err := tmpl.Execute(&buf, data); err != nil {
+		http.Error(w, http.StatusText(status), status)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	buf.WriteTo(w)
 }

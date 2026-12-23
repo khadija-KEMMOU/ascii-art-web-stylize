@@ -29,7 +29,7 @@ body {
 
 /* centered column, so the page doesn't stretch on wide screens */
 .container {
-    max-width: 900px;
+    max-width: 56rem;
     margin: 0 auto;
 }
 
@@ -44,6 +44,14 @@ h1 {
     color: transparent;
 }
 
+.home-link {
+    color: var(--accent);
+}
+
+.home-link:hover {
+    color: rgb(255, 129, 207);
+}
+
 /* the three fields share one look: consistency, less code */
 textarea,
 select,
@@ -55,6 +63,8 @@ button {
     font-family: inherit;   /* form fields ignore the page font by default, this fixes it */
     font-size: 1rem;
     padding: 0.7rem 0.9rem;
+    /* when the border color or glow changes (on focus), take 0.2s instead of jumping */
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 /* the big text box */
@@ -75,6 +85,7 @@ select:focus {
 /* select and button side by side */
 .controls {
     display: flex;
+    flex-wrap: wrap;  /* items drop to the next line instead of squeezing */
     gap: 0.75rem;
     margin-top: 0.75rem;
 }
@@ -86,11 +97,19 @@ button {
     border: none;
     font-weight: bold;
     cursor: pointer;        /* the mouse turns into a hand */
+    /* color change and movement both take 0.2s */
+    transition: background 0.2s, transform 0.2s;
 }
 
 /* hover: the button changes color to show it reacts */
 button:hover {
     background: var(--accent-3);
+    transform: translateY(-2px);   /* negative Y = moves up */
+}
+
+/* while pressed: the button goes back down, like a real click */
+button:active {
+    transform: translateY(0);
 }
 
 /* the dropdown list is drawn by the browser: give each choice
@@ -127,32 +146,43 @@ option {
     color: var(--accent);   /* cyan: bright on the dark panel, easy to read */
 }
 
-/* small screens (phones): same design, adapted layout.
-   this block must stay at the END of the file so it overrides the rules above */
-@media (max-width: 600px) {
+/* ---------- animations ---------- */
 
-    /* less empty space around the page, more room for content */
-    body {
-        padding: 1rem 0.75rem;
+/* result box (item 3): starts invisible and 12px lower, ends in place */
+@keyframes fade-up {
+    from {
+        opacity: 0;                    /* fully transparent */
+        transform: translateY(12px);   /* 12px lower than its final position */
     }
-
-    /* smaller title so it fits on one or two lines */
-    h1 {
-        font-size: 1.6rem;
+    to {
+        opacity: 1;                    /* fully visible */
+        transform: translateY(0);      /* in its normal position */
     }
+}
 
-    /* select above the button, both full width: easier to tap */
-    .controls {
-        flex-direction: column;
-    }
+/* play it once, in 0.5s, starting fast and slowing down at the end (ease-out) */
+.result {
+    animation: fade-up 0.5s ease-out;
+}
 
-    /* less padding in the result box, so the art has more room */
-    .result {
-        padding: 0.75rem;
-    }
+/* error message (item 4): quick left-right shake, then back in place */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }     /* start and end: centered */
+    25%      { transform: translateX(-6px); }  /* a quarter of the way: 6px left */
+    75%      { transform: translateX(6px); }   /* three quarters: 6px right */
+}
 
-    /* slightly smaller art: more of it visible before scrolling sideways */
-    .result pre {
-        font-size: 0.8rem;
+/* play it once, in 0.4s */
+.error {
+    animation: shake 0.4s ease-in-out;
+}
+
+/* reduced motion (item 5): if the user's system asks for less motion,
+   switch off every animation and transition on the page.
+   !important makes this rule win over all the ones above */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
     }
 }
